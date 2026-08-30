@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ColdChain AUC - Clinical Vaccine & Insulin Viability Tracker</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Alegreya -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome v6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!-- External stylesheet -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-slate-50">
+    
+    <!-- DRAWER OVERLAY -->
+    <div id="drawerOverlay" class="drawer-overlay" onclick="closeBatchDrawer()"></div>
+    
+    <!-- BATCH DETAIL DRAWER -->
+    <div id="batchDrawer" class="drawer-panel">
+        <div class="drawer-header">
+            <h2 class="text-xl font-bold font-alegreya">Batch Details</h2>
+            <button onclick="closeBatchDrawer()" class="text-2xl cursor-pointer text-gray-500 hover:text-gray-700">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="drawer-content">
+            <div id="drawerContent"></div>
+        </div>
+    </div>
+    
+    <div class="flex h-screen bg-slate-50">
+        
+        <!-- LEFT SIDEBAR NAVIGATION -->
+        <div class="sidebar w-64 overflow-y-auto flex flex-col">
+            <div class="p-6 border-b border-slate-200">
+                <div class="flex items-center gap-2 mb-4">
+                    <i class="fas fa-snowflake text-xl text-teal-700"></i>
+                    <h1 class="text-2xl font-bold font-alegreya text-slate-800">ColdChain AUC</h1>
+                </div>
+                <p class="text-xs text-slate-500 font-alegreya">Vaccine & Insulin Viability Tracker</p>
+            </div>
+            
+            <nav class="p-4 flex-1">
+                <a href="#" class="sidebar-link active" onclick="setActiveNav(this, 'overview'); return false;">
+                    <i class="fas fa-chart-line w-5"></i>
+                    <span>Overview</span>
+                </a>
+                <a href="#" class="sidebar-link" onclick="setActiveNav(this, 'units'); return false;">
+                    <i class="fas fa-box w-5"></i>
+                    <span>Storage Units</span>
+                </a>
+                <a href="#" class="sidebar-link" onclick="setActiveNav(this, 'batches'); return false;">
+                    <i class="fas fa-vial-virus w-5"></i>
+                    <span>Batches & Inventory</span>
+                </a>
+                <a href="#" class="sidebar-link" onclick="setActiveNav(this, 'history'); return false;">
+                    <i class="fas fa-clock-rotate-left w-5"></i>
+                    <span>Temperature History</span>
+                </a>
+                <a href="#" class="sidebar-link" onclick="setActiveNav(this, 'exposure'); return false;">
+                    <i class="fas fa-chart-area w-5"></i>
+                    <span>Exposure Analysis</span>
+                </a>
+                <a href="#" class="sidebar-link" onclick="setActiveNav(this, 'alerts'); return false;">
+                    <i class="fas fa-bell w-5"></i>
+                    <span>Alert Center</span>
+                </a>
+                <a href="#" class="sidebar-link" onclick="setActiveNav(this, 'devices'); return false;">
+                    <i class="fas fa-microchip w-5"></i>
+                    <span>IoT Devices</span>
+                </a>
+                <a href="#" class="sidebar-link" onclick="setActiveNav(this, 'reports'); return false;">
+                    <i class="fas fa-file-lines w-5"></i>
+                    <span>Audit Reports</span>
+                </a>
+                <a href="#" class="sidebar-link" onclick="setActiveNav(this, 'settings'); return false;">
+                    <i class="fas fa-gear w-5"></i>
+                    <span>Settings</span>
+                </a>
+            </nav>
+            
+            <div class="p-4 border-t border-slate-200 bg-slate-50">
+                <p class="text-xs text-slate-600 font-alegreya font-bold">Kaveri Rural Health Centre</p>
+                <p class="text-xs text-slate-500 font-alegreya">Node ID: KRH-04</p>
+                <div class="flex items-center gap-1 mt-2">
+                    <span class="w-2 h-2 bg-green-600 rounded-full"></span>
+                    <p class="text-xs text-slate-500 font-alegreya">Online</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- MAIN CONTENT -->
+        <div class="flex-1 flex flex-col overflow-hidden">
+            
+            <!-- HEADER -->
+            <header class="bg-white border-b border-slate-200 px-6 py-4 shadow-sm">
+                <div class="flex items-center justify-between gap-4">
+                    
+                    <!-- Left: Title -->
+                    <div>
+                        <h1 id="headerTitle" class="text-2xl font-bold font-alegreya text-slate-800">Cold-Chain Overview</h1>
+                        <p id="headerSubtitle" class="text-sm text-slate-500 font-alegreya">Real-time monitoring of storage conditions, thermal exposure and batch integrity</p>
+                    </div>
+                    
+                    <!-- Center: Telemetry Pill & Device Selector -->
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center gap-2 px-4 py-2 bg-slate-50 rounded-full border border-slate-200">
+                            <span id="telemetrySourceDot" class="w-2 h-2 rounded-full animate-pulse" style="background-color: #277DA1;"></span>
+                            <span id="telemetrySourceLabel" class="text-xs font-alegreya text-slate-600">SIMULATION &bull; ESP8266 model &bull; <span class="font-times">1</span>s interval</span>
+                        </div>
+                        <div class="flex items-center gap-2 px-3 py-1.5 bg-slate-50 rounded-full border border-slate-200">
+                            <i class="fas fa-microchip text-teal-700 text-xs"></i>
+                            <span class="text-xs font-bold text-slate-600 font-alegreya">Unit:</span>
+                            <select id="activeDeviceHeaderSelect" class="bg-white text-xs font-bold text-teal-800 border border-slate-300 rounded px-2 py-0.5 focus:outline-none cursor-pointer" onchange="changeActiveDevice(this.value)">
+                                <option value="ESP-001">ESP-001 (Cold Room A)</option>
+                                <option value="ESP-002">ESP-002 (Cold Room B)</option>
+                                <option value="ESP-003">ESP-003 (Container 1)</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- Right: Search, Clock, Notifications, Profile -->
+                    <div class="flex items-center gap-3">
+                        <div class="relative w-48">
+                            <input type="text" id="searchInput" placeholder="Search batches..." class="search-input" onkeyup="filterBatches(this.value)">
+                            <i class="fas fa-search absolute right-3 top-2 text-slate-400 pointer-events-none"></i>
+                        </div>
+                        
+                        <div class="text-sm font-times text-slate-600 bg-slate-50 px-3 py-2 rounded">
+                            <span id="headerClock">00:00:00</span>
+                        </div>
+                        
+                        <div class="relative">
+                            <button class="relative text-slate-600 hover:text-teal-700 text-xl transition" onclick="toggleAlertPanel()">
+                                <i class="fas fa-bell"></i>
+                                <span id="notificationBadge" class="notification-badge">0</span>
+                            </button>
+                        </div>
+                        
+                        <div class="flex items-center gap-2 px-3 py-2 bg-slate-50 rounded border border-slate-200">
+                            <i class="fas fa-user-circle text-xl text-teal-700"></i>
+                            <div class="text-xs text-left font-alegreya">
+                                <p class="font-bold text-slate-800">Dr. Aris</p>
+                                <p class="text-slate-500">Kaveri HC</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- SCROLLABLE CONTENT AREA -->
+            <div class="flex-1 overflow-y-auto bg-slate-50">
+                
+                <!-- ===== VIEW: OVERVIEW ===== -->
+                <div id="view-overview" class="view-panel">
+                    <div class="p-6 max-w-full">
+                        
+                        <!-- BATCH SELECTOR -->
+                        <div class="flex justify-between items-center mb-6">
+                            <div>
+                                <p class="text-sm text-slate-600 font-alegreya mb-2">Active Batch:</p>
+                                <select id="batchSelector" class="px-3 py-2 border border-slate-200 rounded bg-white font-alegreya" onchange="switchBatch(this.value)">
+                                    <option value="A-9041">Batch #A-9041 (Insulin Lantus)</option>
+                                    <option value="B-1088">Batch #B-1088 (MMR Vaccine)</option>
+                                    <option value="C-3302">Batch #C-3302 (Polio Vaccine)</option>
+                                </select>
+                            </div>
+                            <button class="btn btn-primary" onclick="exportClinicalReport()">
+                                <i class="fas fa-download"></i>
+                                Export CSV Report
+                            </button>
+                        </div>
+                        
+                        <!-- STATUS BANNER -->
+                        <div id="statusBanner" class="status-banner viable mb-6">
+                            <div class="flex items-start gap-4">
+                                <div class="alert-icon">
+                                    <i id="statusIcon" class="fas fa-circle-check text-2xl"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <p id="statusTitle" class="text-lg font-bold font-alegreya">BATCH VIABLE - SAFE FOR CLINICAL INJECTION</p>
+                                    <p id="statusSubtitle" class="text-sm mt-1 font-alegreya">Prototype exposure model within safe threshold. Continuous monitoring active.</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- HERO MONITORING PANEL -->
+                        <div class="card mb-6">
+                            <div class="grid grid-cols-3 gap-8">
+                                <div>
+                                    <p class="metric-label mb-2">Primary Storage Temperature</p>
+                                    <div>
+                                        <span id="heroTemp" class="metric-value safe"><span class="font-times">4.2</span></span>
+                                        <span class="text-lg text-slate-600 ml-2">°C</span>
+                                    </div>
+                                    <p class="text-sm text-slate-600 mt-2 flex items-center gap-2 font-alegreya">
+                                        <span class="w-2 h-2 bg-green-600 rounded-full"></span>
+                                        Within configured range
+                                    </p>
+                                </div>
+                                
+                                <div>
+                                    <p class="metric-label mb-2">Safe Operating Range</p>
+                                    <p class="text-lg font-times text-slate-800">
+                                        <span class="font-times">2.0</span>°C — <span class="font-times">8.0</span>°C
+                                    </p>
+                                    <p class="text-sm text-slate-600 mt-2 font-alegreya">Manufacturer specified</p>
+                                </div>
+                                
+                                <div>
+                                    <p class="metric-label mb-2">24h Min / Max</p>
+                                    <p class="text-lg font-times text-slate-800">
+                                        <span class="font-times">3.8</span>°C / <span class="font-times">14.2</span>°C
+                                    </p>
+                                    <canvas id="sparklineChart" class="mt-2" style="max-width: 120px; height: 30px;"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- KEY METRICS STRIP -->
+                        <div class="grid grid-cols-4 gap-4 mb-6">
+                            <div class="card">
+                                <p class="metric-label mb-2">Prototype Exposure (AUC)</p>
+                                <p id="metricAuc" class="metric-value"><span class="font-times">14</span></p>
+                                <p class="text-xs text-slate-500 mt-1 font-alegreya">Degree-Minutes (prototype model)</p>
+                            </div>
+                            <div class="card">
+                                <p class="metric-label mb-2">Budget Used</p>
+                                <p id="metricBudget" class="metric-value"><span class="font-times">2.8</span>%</p>
+                                <div class="progress-bar mt-2">
+                                    <div id="budgetBar" class="progress-fill" style="width: 2.8%; background-color: #16805D;"></div>
+                                </div>
+                            </div>
+                            <div class="card">
+                                <p class="metric-label mb-2">Prototype Viability Index</p>
+                                <p id="metricViability" class="metric-value safe"><span class="font-times">97.2</span>%</p>
+                                <p class="text-xs text-slate-500 mt-1 font-alegreya">Batch integrity (demo model)</p>
+                            </div>
+                            <div class="card">
+                                <p class="metric-label mb-2">Excursion Duration</p>
+                                <p id="metricTimer" class="metric-value"><span class="font-times">00h : 00m : 00s</span></p>
+                                <p class="text-xs text-slate-500 mt-1 font-alegreya">Above <span class="font-times">8.0</span>°C</p>
+                            </div>
+                        </div>
+                        
+                        <!-- HACKATHON STAGE DEMO PANEL -->
+                        <div class="card card-secondary mb-6 border-2 border-blue-300">
+                            <h3 class="text-lg font-bold font-alegreya mb-4 flex items-center gap-2">
+                                <i class="fas fa-sliders text-blue-600"></i>
+                                Hardware Telemetry Simulator (Demo Mode)
+                            </h3>
+                            <div class="grid grid-cols-3 gap-3 mb-4">
+                                <button class="btn btn-secondary" onclick="demoNormal()">
+                                    <i class="fas fa-snowflake"></i>
+                                    NORMAL (4°C)
+                                </button>
+                                <button class="btn btn-secondary" onclick="demoWarmExcursion()">
+                                    <i class="fas fa-fire"></i>
+                                    WARM EXCURSION (25°C)
+                                </button>
+                                <button class="btn btn-secondary" onclick="demoPowerOutage()">
+                                    <i class="fas fa-plug"></i>
+                                    POWER OUTAGE
+                                </button>
+                                <button class="btn btn-secondary" onclick="demoRecoverTemp()">
+                                    <i class="fas fa-redo"></i>
+                                    RECOVER TEMP (4°C)
+                                </button>
+                                <button class="btn btn-secondary" onclick="demoTriggerCritical()">
+                                    <i class="fas fa-triangle-exclamation"></i>
+                                    TRIGGER SPOILAGE
+                                </button>
+                                <button class="btn btn-secondary" onclick="demoResetState()">
+                                    <i class="fas fa-rotate-left"></i>
+                                    RESET DEMO
+                                </button>
+                            </div>
+                            
+                            <div class="formula-box">
+                                <p class="formula-text">Exposure = ∫ max(0, T(t) - <span class="font-times">8.0</span>°C) dt</p>
+                                <p class="formula-description">Prototype thermal damage model. Not clinically validated. For demonstration purposes only.</p>
+                            </div>
+                        </div>
+                        
+                    </div>
+                </div>
+
+                <!-- ===== VIEW: STORAGE UNITS & DIGITAL TWIN SCENARIO CONTROL ===== -->
+                <div id="view-units" class="view-panel hidden">
+                    <div class="p-6">
+                        <!-- MULTI-DEVICE COLD-CHAIN FLEET PLATFORM (PHASE 8) -->
+                        <div class="mb-8">
+                            <div class="flex justify-between items-center mb-6">
+                                <div>
+                                    <h2 class="text-2xl font-bold font-alegreya text-slate-800 flex items-center gap-2">
+                                        <i class="fas fa-network-wired text-teal-700"></i>
+                                        Cold-Chain Fleet Intelligence Platform
+                                    </h2>
+                                    <p class="text-slate-600 font-alegreya">Real-time multi-unit telemetry aggregation, risk ranking, and fleet-wide anomaly tracking.</p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-bold text-slate-500 font-alegreya">Active Unit Target:</span>
+                                    <select id="fleetUnitTargetSelect" class="bg-white border border-slate-300 rounded px-3 py-1 text-sm font-bold font-alegreya text-teal-800 focus:outline-none cursor-pointer" onchange="changeActiveDevice(this.value)">
+                                        <option value="ESP-001">ESP-001 (Cold Room A)</option>
+                                        <option value="ESP-002">ESP-002 (Cold Room B)</option>
+                                        <option value="ESP-003">ESP-003 (Container 1)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- FLEET OVERVIEW METRIC CARDS -->
+                            <div class="grid grid-cols-6 gap-4 mb-6 font-alegreya">
+                                <div class="card p-4 text-center border-l-4 border-slate-600">
+                                    <span class="text-xs font-bold text-slate-500 uppercase block mb-1">Total Units</span>
+                                    <span id="fleetTotalCount" class="text-2xl font-bold font-times text-slate-800">3</span>
+                                </div>
+                                <div class="card p-4 text-center border-l-4 border-emerald-500">
+                                    <span class="text-xs font-bold text-emerald-600 uppercase block mb-1">Safe / Healthy</span>
+                                    <span id="fleetSafeCount" class="text-2xl font-bold font-times text-emerald-700">3</span>
+                                </div>
+                                <div class="card p-4 text-center border-l-4 border-amber-500">
+                                    <span class="text-xs font-bold text-amber-600 uppercase block mb-1">Warning</span>
+                                    <span id="fleetWarningCount" class="text-2xl font-bold font-times text-amber-700">0</span>
+                                </div>
+                                <div class="card p-4 text-center border-l-4 border-orange-500">
+                                    <span class="text-xs font-bold text-orange-600 uppercase block mb-1">High Risk</span>
+                                    <span id="fleetHighRiskCount" class="text-2xl font-bold font-times text-orange-700">0</span>
+                                </div>
+                                <div class="card p-4 text-center border-l-4 border-rose-600">
+                                    <span class="text-xs font-bold text-rose-600 uppercase block mb-1">Critical</span>
+                                    <span id="fleetCriticalCount" class="text-2xl font-bold font-times text-rose-800">0</span>
+                                </div>
+                                <div class="card p-4 text-center border-l-4 border-purple-600">
+                                    <span class="text-xs font-bold text-purple-600 uppercase block mb-1">Compromised</span>
+                                    <span id="fleetCompromisedCount" class="text-2xl font-bold font-times text-purple-900">0</span>
+                                </div>
+                            </div>
+
+                            <!-- FLEET PRIORITY & ALERTS SUMMARY -->
+                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                                <!-- HIGHEST RISK UNIT CARD -->
+                                <div class="card border-2 border-rose-500/30 bg-rose-500/5">
+                                    <div class="flex justify-between items-center mb-3">
+                                        <h3 class="text-lg font-bold font-alegreya text-slate-800 flex items-center gap-2">
+                                            <i class="fas fa-triangle-exclamation text-rose-600"></i>
+                                            Fleet Priority — Highest Risk Unit
+                                        </h3>
+                                        <span id="highestRiskBadge" class="px-3 py-1 text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-full font-alegreya">
+                                            SAFE
+                                        </span>
+                                    </div>
+                                    <div class="grid grid-cols-3 gap-3 font-alegreya text-xs mb-3">
+                                        <div class="bg-white p-2.5 rounded border border-slate-200">
+                                            <span class="text-slate-500 block">Unit Name</span>
+                                            <span id="highestRiskName" class="font-bold text-slate-800 text-sm">ESP-001 (Cold Room A)</span>
+                                        </div>
+                                        <div class="bg-white p-2.5 rounded border border-slate-200">
+                                            <span class="text-slate-500 block">Current Temp</span>
+                                            <span id="highestRiskTemp" class="font-bold font-times text-slate-800 text-sm">4.0°C</span>
+                                        </div>
+                                        <div class="bg-white p-2.5 rounded border border-slate-200">
+                                            <span class="text-slate-500 block">Thermal Velocity</span>
+                                            <span id="highestRiskVelocity" class="font-bold font-times text-slate-800 text-sm">+0.00°C/min</span>
+                                        </div>
+                                    </div>
+                                    <div class="bg-white p-3 rounded border border-slate-200 font-alegreya">
+                                        <span class="text-xs font-bold text-slate-500 uppercase block mb-1">Recommended Action</span>
+                                        <p id="highestRiskAction" class="text-xs text-slate-700 font-bold">Monitor cold room baseline conditions.</p>
+                                    </div>
+                                </div>
+
+                                <!-- FLEET ACTIVE ALERTS SUMMARY CARD -->
+                                <div class="card border-2 border-slate-200">
+                                    <div class="flex justify-between items-center mb-3">
+                                        <h3 class="text-lg font-bold font-alegreya text-slate-800 flex items-center gap-2">
+                                            <i class="fas fa-bell text-amber-600"></i>
+                                            Active Fleet Alerts Summary
+                                        </h3>
+                                        <span id="fleetActiveAlertsTotal" class="px-3 py-1 text-xs font-bold bg-slate-100 text-slate-700 border border-slate-300 rounded-full font-alegreya">
+                                            0 Active Alerts
+                                        </span>
+                                    </div>
+                                    <div id="fleetAlertsListContainer" class="space-y-2 font-alegreya text-xs">
+                                        <p class="text-slate-500 text-center py-4">All fleet units operating within normal parameters.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- FLEET UNITS TABLE -->
+                            <div class="card">
+                                <h3 class="text-lg font-bold font-alegreya text-slate-800 mb-4 flex items-center justify-between">
+                                    <span>Fleet Cold-Chain Storage Units</span>
+                                    <span class="text-xs text-slate-500 font-normal">Real-time status & risk metrics</span>
+                                </h3>
+                                <div class="table-responsive">
+                                    <table class="data-table w-full text-xs font-alegreya">
+                                        <thead>
+                                            <tr class="bg-slate-100 text-slate-700 text-left font-bold border-b border-slate-200">
+                                                <th class="p-3">Device ID</th>
+                                                <th class="p-3">Unit Name</th>
+                                                <th class="p-3">Location</th>
+                                                <th class="p-3">Temperature</th>
+                                                <th class="p-3">AUC</th>
+                                                <th class="p-3">Viability</th>
+                                                <th class="p-3">Thermal Velocity</th>
+                                                <th class="p-3">Risk Level</th>
+                                                <th class="p-3">Status</th>
+                                                <th class="p-3 text-center">Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="fleetTableBody">
+                                            <tr>
+                                                <td colspan="10" class="text-center py-4 text-slate-500">Loading fleet devices...</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- REAL-TIME DIGITAL TWIN SCENARIO CONTROL CARD (PHASE 7E) -->
+                        <div class="card mb-6 border-2 border-indigo-500/30">
+                            <div class="flex justify-between items-center mb-6">
+                                <div>
+                                    <h2 class="text-2xl font-bold font-alegreya text-slate-800 flex items-center gap-2">
+                                        <i class="fas fa-cubes text-indigo-600"></i>
+                                        Digital Twin Scenario Control & Physical Twin Status
+                                    </h2>
+                                    <p class="text-slate-600 font-alegreya">First-principles physical thermodynamic twin controller for <span id="twinTargetDeviceLabel" class="font-bold text-indigo-700 font-mono">ESP-001</span>.</p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span id="twinPowerBadge" class="status-badge px-3 py-1 text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-full">
+                                        POWER: ON
+                                    </span>
+                                    <span id="twinDoorBadge" class="status-badge px-3 py-1 text-xs font-bold bg-slate-100 text-slate-700 border border-slate-300 rounded-full">
+                                        DOOR: CLOSED
+                                    </span>
+                                    <span id="twinScenarioBadge" class="status-badge px-4 py-2 text-sm font-bold bg-indigo-100 text-indigo-800 border border-indigo-300 rounded-full">
+                                        NORMAL
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- REAL-TIME PHYSICAL STATE METRICS -->
+                            <div class="grid grid-cols-6 gap-3 mb-6 font-alegreya">
+                                <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg text-center">
+                                    <p class="text-xs text-slate-500 font-bold uppercase">Internal Temp</p>
+                                    <p id="twinStateInternalTemp" class="text-lg font-bold font-times text-slate-800">4.0°C</p>
+                                </div>
+                                <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg text-center">
+                                    <p class="text-xs text-slate-500 font-bold uppercase">Target Temp</p>
+                                    <p class="text-lg font-bold font-times text-teal-700">4.0°C</p>
+                                </div>
+                                <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg text-center">
+                                    <p class="text-xs text-slate-500 font-bold uppercase">Ambient Temp</p>
+                                    <p id="twinStateAmbientTemp" class="text-lg font-bold font-times text-slate-800">28.0°C</p>
+                                </div>
+                                <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg text-center">
+                                    <p class="text-xs text-slate-500 font-bold uppercase">Cooling State</p>
+                                    <p id="twinStateCooling" class="text-sm font-bold text-emerald-700 mt-1">NORMAL</p>
+                                </div>
+                                <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg text-center">
+                                    <p class="text-xs text-slate-500 font-bold uppercase">Thermal Velocity</p>
+                                    <p id="twinStateVelocity" class="text-lg font-bold font-times text-slate-800">+0.00°C/min</p>
+                                </div>
+                                <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg text-center">
+                                    <p class="text-xs text-slate-500 font-bold uppercase">Decision Level</p>
+                                    <p id="twinStateDecision" class="text-xs font-bold text-emerald-800 mt-1">MONITOR</p>
+                                </div>
+                            </div>
+
+                            <!-- OPERATOR SCENARIO CONTROLS -->
+                            <div>
+                                <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Operator Scenario Command Interface:</p>
+                                <div class="grid grid-cols-7 gap-2">
+                                    <button class="btn btn-secondary text-xs flex flex-col items-center py-2" onclick="setDigitalTwinScenario('NORMAL')">
+                                        <i class="fas fa-snowflake text-emerald-600 mb-1"></i>
+                                        <span>Normal</span>
+                                    </button>
+                                    <button class="btn text-xs flex flex-col items-center py-2 bg-rose-50 border border-rose-300 text-rose-800 hover:bg-rose-100" onclick="setDigitalTwinScenario('POWER_OUTAGE')">
+                                        <i class="fas fa-plug text-rose-600 mb-1"></i>
+                                        <span>Power Outage</span>
+                                    </button>
+                                    <button class="btn text-xs flex flex-col items-center py-2 bg-amber-50 border border-amber-300 text-amber-800 hover:bg-amber-100" onclick="setDigitalTwinScenario('DOOR_OPEN')">
+                                        <i class="fas fa-door-open text-amber-600 mb-1"></i>
+                                        <span>Open Door</span>
+                                    </button>
+                                    <button class="btn text-xs flex flex-col items-center py-2 bg-purple-50 border border-purple-300 text-purple-800 hover:bg-purple-100" onclick="setDigitalTwinScenario('COOLING_FAILURE')">
+                                        <i class="fas fa-exclamation-triangle text-purple-600 mb-1"></i>
+                                        <span>Cooling Failure</span>
+                                    </button>
+                                    <button class="btn text-xs flex flex-col items-center py-2 bg-orange-50 border border-orange-300 text-orange-800 hover:bg-orange-100" onclick="setDigitalTwinScenario('HIGH_AMBIENT')">
+                                        <i class="fas fa-sun text-orange-600 mb-1"></i>
+                                        <span>High Ambient</span>
+                                    </button>
+                                    <button class="btn text-xs flex flex-col items-center py-2 bg-teal-50 border border-teal-300 text-teal-800 hover:bg-teal-100" onclick="setDigitalTwinScenario('RECOVERY')">
+                                        <i class="fas fa-redo text-teal-600 mb-1"></i>
+                                        <span>Recover</span>
+                                    </button>
+                                    <button class="btn text-xs flex flex-col items-center py-2 bg-slate-100 border border-slate-300 text-slate-700 hover:bg-slate-200" onclick="setDigitalTwinScenario('RESET')">
+                                        <i class="fas fa-rotate-left text-slate-600 mb-1"></i>
+                                        <span>Reset</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- PHASE 9A: AUTONOMOUS RESPONSE & CONTROL ENGINE PANEL -->
+                        <div id="actionEngineCard" class="card mb-6 border-2 border-violet-500/30 bg-violet-500/5">
+                            <div class="flex justify-between items-center mb-5">
+                                <div>
+                                    <h3 class="text-xl font-bold font-alegreya text-slate-800 flex items-center gap-2">
+                                        <i class="fas fa-robot text-violet-700"></i>
+                                        Control &amp; Response Engine
+                                        <span class="text-xs font-normal text-slate-500 ml-1 font-alegreya">Phase 9A</span>
+                                    </h3>
+                                    <p class="text-xs text-slate-600 font-alegreya">Deterministic safe-action recommendation system with operator approval workflow.</p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-bold text-slate-500 font-alegreya">Mode:</span>
+                                    <span id="actionControlModeBadge" class="px-3 py-1 text-xs font-bold bg-violet-100 text-violet-800 border border-violet-300 rounded-full font-mono">
+                                        ASSISTED
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- METRIC CELLS: Risk / Decision / Action -->
+                            <div class="grid grid-cols-4 gap-4 mb-5 font-alegreya">
+                                <div class="p-3 bg-white border border-slate-200 rounded-lg text-center">
+                                    <span class="text-xs font-bold text-slate-500 uppercase block mb-1">Current Risk</span>
+                                    <span id="actionCurrentRisk" class="text-lg font-bold text-slate-800">SAFE</span>
+                                </div>
+                                <div class="p-3 bg-white border border-slate-200 rounded-lg text-center">
+                                    <span class="text-xs font-bold text-slate-500 uppercase block mb-1">Decision</span>
+                                    <span id="actionDecisionLevel" class="text-xs font-bold text-slate-700">MONITOR</span>
+                                </div>
+                                <div class="p-3 bg-white border border-violet-200 rounded-lg text-center col-span-2">
+                                    <span class="text-xs font-bold text-violet-600 uppercase block mb-1">Recommended Action</span>
+                                    <span id="actionRecommendedAction" class="text-sm font-bold text-violet-900 font-mono">NO_ACTION</span>
+                                </div>
+                            </div>
+
+                            <!-- Reason text -->
+                            <div class="p-3 bg-white border border-slate-200 rounded-xl mb-4 font-alegreya">
+                                <span class="text-xs font-bold text-slate-500 uppercase block mb-1">Reason</span>
+                                <p id="actionReason" class="text-xs text-slate-700">All storage conditions are within safe operating parameters.</p>
+                            </div>
+
+                            <!-- Approval button (shown only when requiresApproval = true and action is not NO_ACTION/MONITOR) -->
+                            <div id="actionApprovalSection" class="hidden">
+                                <div class="flex items-center gap-3">
+                                    <button id="btnApproveAction" class="btn btn-primary bg-violet-700 hover:bg-violet-800 border-violet-800 text-white flex items-center gap-2 px-5 py-2 text-sm"
+                                            onclick="approveAndExecuteAction()">
+                                        <i class="fas fa-check-circle"></i>
+                                        Approve &amp; Execute
+                                    </button>
+                                    <span class="text-xs text-slate-500 font-alegreya">Control mode ASSISTED — operator approval required before execution.</span>
+                                </div>
+                            </div>
+
+                            <!-- Action Feedback Panel -->
+                            <div id="actionFeedbackPanel" class="hidden mt-4 p-4 bg-emerald-50 border border-emerald-300 rounded-xl font-alegreya">
+                                <div class="flex justify-between items-center mb-2">
+                                    <span class="text-sm font-bold text-emerald-800 flex items-center gap-2">
+                                        <i class="fas fa-circle-check text-emerald-600"></i>
+                                        Action Executed
+                                    </span>
+                                    <button onclick="document.getElementById('actionFeedbackPanel').classList.add('hidden')" class="text-xs text-slate-500 hover:text-slate-700">Dismiss</button>
+                                </div>
+                                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                                    <div>
+                                        <span class="text-slate-500 block">Device</span>
+                                        <span id="feedbackDevice" class="font-bold text-slate-800 font-mono">ESP-001</span>
+                                    </div>
+                                    <div>
+                                        <span class="text-slate-500 block">Action</span>
+                                        <span id="feedbackAction" class="font-bold text-emerald-800 font-mono">--</span>
+                                    </div>
+                                    <div>
+                                        <span class="text-slate-500 block">Previous State</span>
+                                        <span id="feedbackPreviousState" class="font-bold text-slate-700 font-mono">--</span>
+                                    </div>
+                                    <div>
+                                        <span class="text-slate-500 block">New State</span>
+                                        <span id="feedbackNewState" class="font-bold text-teal-800 font-mono">--</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Action History Log -->
+                            <div class="mt-5 border-t border-slate-200 pt-4">
+                                <!-- PHASE 9B: CLOSED-LOOP RECOVERY PANEL -->
+                                <div id="recoveryEnginePanel" class="mb-5 p-4 bg-slate-50 border border-slate-300 rounded-xl font-alegreya shadow-inner hidden">
+                                    <div class="flex justify-between items-center mb-3 pb-2 border-b border-slate-200">
+                                        <h4 class="text-md font-bold text-slate-800 flex items-center gap-2">
+                                            <i class="fas fa-microchip text-slate-600"></i> Closed-Loop Recovery
+                                        </h4>
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-xs font-bold text-slate-500">Status:</span>
+                                            <span id="recStatusBadge" class="px-2 py-1 bg-slate-200 text-slate-700 text-xs font-bold rounded font-mono">IDLE</span>
+                                        </div>
+                                    </div>
+                                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs mb-4">
+                                        <div>
+                                            <span class="text-slate-500 uppercase font-bold block mb-1">Recovery ID</span>
+                                            <span id="recId" class="text-slate-800 font-mono font-bold truncate block">--</span>
+                                        </div>
+                                        <div>
+                                            <span class="text-slate-500 uppercase font-bold block mb-1">Current Action</span>
+                                            <span id="recAction" class="text-violet-700 font-mono font-bold">--</span>
+                                        </div>
+                                        <div>
+                                            <span class="text-slate-500 uppercase font-bold block mb-1">Attempt</span>
+                                            <span id="recAttempt" class="text-slate-800 font-bold">--</span>
+                                        </div>
+                                        <div>
+                                            <span class="text-slate-500 uppercase font-bold block mb-1">Thermal Trend</span>
+                                            <span id="recTrend" class="text-slate-800 font-mono font-bold">--</span>
+                                        </div>
+                                    </div>
+                                    <div class="grid grid-cols-2 md:grid-cols-3 gap-4 text-xs">
+                                        <div>
+                                            <span class="text-slate-500 uppercase font-bold block mb-1">Before Act</span>
+                                            <span id="recBeforeTemp" class="text-rose-600 font-mono font-bold">--</span>
+                                        </div>
+                                        <div>
+                                            <span class="text-slate-500 uppercase font-bold block mb-1">After Act</span>
+                                            <span id="recAfterTemp" class="text-emerald-600 font-mono font-bold">--</span>
+                                        </div>
+                                        <div>
+                                            <span class="text-slate-500 uppercase font-bold block mb-1">Outcome</span>
+                                            <span id="recOutcomeBadge" class="text-slate-500 font-bold">--</span>
+                                        </div>
+                                    </div>
+                                    <div class="mt-3 pt-2 border-t border-slate-200">
+                                        <span class="text-slate-500 block uppercase font-bold text-[10px] mb-1">Reason</span>
+                                        <p id="recReason" class="text-xs text-slate-700 italic">No active recovery cycle.</p>
+                                    </div>
+                                </div>
+
+                                <div class="flex justify-between items-center mb-3">
+                                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wider font-alegreya">Action Audit Log (SQLite)</span>
+                                    <button onclick="updateActionHistoryUI()" class="text-xs text-teal-700 hover:text-teal-900 font-alegreya">Refresh</button>
+                                </div>
+                                <div id="actionHistoryContainer" class="space-y-1 font-alegreya text-xs">
+                                    <p class="text-slate-500 text-center py-3">No actions recorded yet.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- WHAT-IF PREDICTIVE SIMULATION CARD -->
+                        <div class="card mb-6 border-2 border-amber-500/30 bg-amber-500/5">
+                            <div class="flex justify-between items-center mb-4">
+                                <div>
+                                    <h3 class="text-xl font-bold font-alegreya text-slate-800 flex items-center gap-2">
+                                        <i class="fas fa-flask text-amber-600"></i>
+                                        What-If Simulation Mode (Predictive Projection)
+                                    </h3>
+                                    <p class="text-xs text-slate-600 font-alegreya">Simulate hypothetical physical excursions without mutating real telemetry stream or database records.</p>
+                                </div>
+                                <span class="px-3 py-1 text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 rounded-full font-mono">
+                                    ISOLATED SIMULATION ONLY
+                                </span>
+                            </div>
+
+                            <div class="grid grid-cols-1 lg:grid-cols-4 gap-4 mb-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Target Scenario</label>
+                                    <select id="whatifScenarioSelect" class="w-full text-sm p-2 border border-slate-300 rounded-lg font-alegreya bg-white">
+                                        <option value="POWER_OUTAGE">POWER OUTAGE</option>
+                                        <option value="DOOR_OPEN">DOOR OPEN</option>
+                                        <option value="COOLING_FAILURE">COOLING FAILURE</option>
+                                        <option value="HIGH_AMBIENT">HIGH AMBIENT (38°C)</option>
+                                        <option value="NORMAL">NORMAL OPERATION</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Projection Horizon</label>
+                                    <select id="whatifDurationSelect" class="w-full text-sm p-2 border border-slate-300 rounded-lg font-alegreya bg-white">
+                                        <option value="5">5 Minutes</option>
+                                        <option value="10" selected>10 Minutes</option>
+                                        <option value="30">30 Minutes</option>
+                                        <option value="60">60 Minutes</option>
+                                    </select>
+                                </div>
+                                <div class="lg:col-span-2 flex items-end">
+                                    <button class="btn btn-primary w-full text-sm py-2 bg-amber-700 hover:bg-amber-800 border-amber-800 text-white" onclick="runWhatIfSimulation()">
+                                        <i class="fas fa-calculator mr-2"></i>
+                                        Calculate What-If Projection
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- WHAT-IF PROJECTION RESULTS GRID -->
+                            <div id="whatifResultsContainer" class="p-4 bg-white border border-slate-200 rounded-xl grid grid-cols-6 gap-3 text-xs font-alegreya">
+                                <div class="text-center p-2 bg-slate-50 rounded">
+                                    <span class="text-slate-500 block text-[10px] uppercase font-bold">Start Temp</span>
+                                    <span id="whatifStartTemp" class="font-bold font-times text-sm text-slate-800">4.0°C</span>
+                                </div>
+                                <div class="text-center p-2 bg-slate-50 rounded">
+                                    <span class="text-slate-500 block text-[10px] uppercase font-bold">Projected Temp</span>
+                                    <span id="whatifProjectedTemp" class="font-bold font-times text-sm text-amber-700">--</span>
+                                </div>
+                                <div class="text-center p-2 bg-slate-50 rounded">
+                                    <span class="text-slate-500 block text-[10px] uppercase font-bold">Time to 8°C</span>
+                                    <span id="whatifTimeTo8C" class="font-bold font-times text-sm text-slate-800">--</span>
+                                </div>
+                                <div class="text-center p-2 bg-slate-50 rounded">
+                                    <span class="text-slate-500 block text-[10px] uppercase font-bold">Projected AUC</span>
+                                    <span id="whatifProjectedAuc" class="font-bold font-times text-sm text-teal-700">--</span>
+                                </div>
+                                <div class="text-center p-2 bg-slate-50 rounded">
+                                    <span class="text-slate-500 block text-[10px] uppercase font-bold">Projected Risk</span>
+                                    <span id="whatifProjectedRisk" class="font-bold text-xs text-slate-800">--</span>
+                                </div>
+                                <div class="text-center p-2 bg-slate-50 rounded">
+                                    <span class="text-slate-500 block text-[10px] uppercase font-bold">Projected Action</span>
+                                    <span id="whatifProjectedDecision" class="font-bold text-xs text-slate-800">--</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SCENARIO TIMELINE AUDIT LOG CARD -->
+                        <div class="card">
+                            <h3 class="text-lg font-bold font-alegreya text-slate-800 mb-4 flex items-center justify-between">
+                                <span>Scenario Event Timeline (SQLite Audit Log)</span>
+                                <span class="text-xs font-normal text-slate-500">Persistent event audit trail</span>
+                            </h3>
+                            <div id="scenarioEventsContainer" class="space-y-2">
+                                <p class="text-xs text-slate-500 font-alegreya text-center py-4">No scenario transition events recorded yet.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== VIEW: BATCHES ===== -->
+                <div id="view-batches" class="view-panel hidden">
+                    <div class="p-6">
+                        <div class="card">
+                            <h3 class="text-lg font-bold font-alegreya mb-4">Batch Integrity Monitoring</h3>
+                            
+                            <div class="filter-tabs">
+                                <button class="filter-tab active" onclick="setBatchFilter('all', this)">All Batches</button>
+                                <button class="filter-tab" onclick="setBatchFilter('safe', this)">Safe</button>
+                                <button class="filter-tab" onclick="setBatchFilter('excursion', this)">Excursion / Warning</button>
+                                <button class="filter-tab" onclick="setBatchFilter('compromised', this)">Compromised</button>
+                            </div>
+                            
+                            <div class="table-responsive">
+                                <table class="table">
+                                    <thead>
+                                        <tr>
+                                            <th>Batch ID</th>
+                                            <th>Biological Product</th>
+                                            <th>Cold Unit</th>
+                                            <th>Temp (°C)</th>
+                                            <th>AUC Exposure</th>
+                                            <th>Viability</th>
+                                            <th>Status</th>
+                                            <th>Last Updated</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="batchTableBody">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- AUDIT TRAIL LOG TABLE -->
+                        <div class="card mt-6">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-lg font-bold font-alegreya">Thermal Excursion Log & Integrity Audit Trail</h3>
+                                <button class="btn btn-secondary" onclick="exportBatchCSV()">
+                                    <i class="fas fa-file-csv"></i>
+                                    Export CSV Log
+                                </button>
+                            </div>
+                            
+                            <div class="table-responsive" style="max-height: 250px; overflow-y: auto;">
+                                <table class="table">
+                                    <thead>
+                                        <tr>
+                                            <th>Timestamp</th>
+                                            <th>Recorded Temp (°C)</th>
+                                            <th>Excursion Delta (°C)</th>
+                                            <th>Added Damage Points</th>
+                                            <th>Cumulative Damage</th>
+                                            <th>Batch Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="logBody">
+                                        <tr>
+                                            <td><span class="font-times">22:04:15</span></td>
+                                            <td><span class="font-times">4.2</span></td>
+                                            <td><span class="font-times">0.0</span></td>
+                                            <td><span class="font-times">0</span></td>
+                                            <td><span class="font-times">14</span></td>
+                                            <td><span class="badge badge-safe">SAFE</span></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== VIEW: TEMPERATURE HISTORY ===== -->
+                <div id="view-history" class="view-panel hidden">
+                    <div class="p-6">
+
+                        <!-- HISTORICAL ANALYTICS SUMMARY STRIP (PHASE 7A) -->
+                        <div class="grid grid-cols-5 gap-4 mb-6">
+                            <div class="card card-secondary p-4">
+                                <p class="metric-label mb-1">Max Temp Reached</p>
+                                <p id="histMaxTemp" class="metric-value font-times text-rose-700">4.2°C</p>
+                                <p class="text-xs text-slate-500 font-alegreya">Peak thermal excursion</p>
+                            </div>
+                            <div class="card card-secondary p-4">
+                                <p class="metric-label mb-1">Duration Above 8°C</p>
+                                <p id="histExcursionDuration" class="metric-value font-times">0s</p>
+                                <p class="text-xs text-slate-500 font-alegreya">Total unsafe exposure time</p>
+                            </div>
+                            <div class="card card-secondary p-4">
+                                <p class="metric-label mb-1">Recovery Event</p>
+                                <p id="histRecoveryTime" class="metric-value font-times text-emerald-700">None</p>
+                                <p class="text-xs text-slate-500 font-alegreya">Latest thermal recovery</p>
+                            </div>
+                            <div class="card card-secondary p-4">
+                                <p class="metric-label mb-1">Historical AUC Exposure</p>
+                                <p id="histCumulativeAuc" class="metric-value font-times text-teal-700">14 DM</p>
+                                <p class="text-xs text-slate-500 font-alegreya">Degree-minutes accumulated</p>
+                            </div>
+                            <div class="card card-secondary p-4">
+                                <p class="metric-label mb-1">SQLite Records</p>
+                                <p id="histTotalReadings" class="metric-value font-times">1</p>
+                                <p class="text-xs text-slate-500 font-alegreya">Stored telemetry samples</p>
+                            </div>
+                        </div>
+
+                        <!-- CHARTS SECTION -->
+                        <div class="grid grid-cols-2 gap-6 mb-6">
+                            
+                            <!-- Temperature History Chart -->
+                            <div class="card">
+                                <div class="flex items-center justify-between mb-4">
+                                    <h3 class="text-lg font-bold font-alegreya">Temperature History & Threshold</h3>
+                                    <div class="flex gap-2">
+                                        <button class="pill-badge active" onclick="setChartRange('24h', this)">24H</button>
+                                        <button class="pill-badge" onclick="setChartRange('7d', this)">7D</button>
+                                        <button class="pill-badge" onclick="setChartRange('30d', this)">30D</button>
+                                    </div>
+                                </div>
+                                <div class="chart-container">
+                                    <canvas id="tempChart"></canvas>
+                                </div>
+                            </div>
+                            
+                            <!-- AUC Accumulation Chart -->
+                            <div class="card">
+                                <h3 class="text-lg font-bold font-alegreya mb-4">AUC Exposure Accumulation</h3>
+                                <div class="chart-container">
+                                    <canvas id="aucChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <p class="text-xs text-slate-500 italic mb-6 px-2 font-alegreya">
+                            <i class="fas fa-info-circle mr-2"></i>
+                            Prototype monitoring model. Limits must be validated against product manufacturer guidance prior to clinical use.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- ===== VIEW: EXPOSURE ANALYSIS ===== -->
+                <div id="view-exposure" class="view-panel hidden">
+                    <div class="p-6">
+                        <div class="card mb-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <div>
+                                    <h2 class="text-2xl font-bold font-alegreya text-slate-800">Predictive Thermal Analytics (Phase 7B)</h2>
+                                    <p class="text-slate-600 font-alegreya">Physics & time-series predictive forecasting for proactive cold-chain risk management.</p>
+                                </div>
+                                <span id="predRiskBadge" class="status-badge px-4 py-2 text-sm font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-full">
+                                    SAFE • STABLE
+                                </span>
+                            </div>
+
+                            <!-- PREDICTIVE METRICS GRID -->
+                            <div class="grid grid-cols-4 gap-4 mb-4">
+                                <div class="card card-secondary p-4">
+                                    <p class="metric-label mb-1">Thermal Velocity (dT/dt)</p>
+                                    <p id="predRateOfChange" class="metric-value font-times text-slate-800">+0.00°C/min</p>
+                                    <p class="text-xs text-slate-500 font-alegreya">Instantaneous trajectory</p>
+                                </div>
+                                <div class="card card-secondary p-4">
+                                    <p class="metric-label mb-1">Predicted Temp (60s)</p>
+                                    <p id="predTemp60s" class="metric-value font-times text-indigo-700">4.0°C</p>
+                                    <p class="text-xs text-slate-500 font-alegreya">60-second linear projection</p>
+                                </div>
+                                <div class="card card-secondary p-4">
+                                    <p class="metric-label mb-1">Time to Exceed 8°C</p>
+                                    <p id="predTimeToThreshold" class="metric-value font-times text-amber-700">∞ (Safe)</p>
+                                    <p class="text-xs text-slate-500 font-alegreya">Estimated seconds to breach</p>
+                                </div>
+                                <div class="card card-secondary p-4">
+                                    <p class="metric-label mb-1">Est. Recovery Time</p>
+                                    <p id="predRecoveryTime" class="metric-value font-times text-teal-700">0s</p>
+                                    <p class="text-xs text-slate-500 font-alegreya">Estimated cooling time to 4°C</p>
+                                </div>
+                            </div>
+
+                            <!-- EXPLANATION BANNER -->
+                            <div id="predExplanationBox" class="p-3 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-700 font-alegreya flex items-center gap-2">
+                                <i class="fas fa-brain text-teal-600"></i>
+                                <span id="predExplanationText">Temperature stable within safe operating range (2–8°C).</span>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <h2 class="text-2xl font-bold font-alegreya text-slate-800 mb-6">Exposure Analysis Dashboard</h2>
+                            <p class="text-slate-600 font-alegreya mb-4">Analyze thermal exposure patterns and AUC data for the current batch.</p>
+                            
+                            <div class="grid grid-cols-3 gap-4 mb-6">
+                                <div class="card card-secondary p-4">
+                                    <p class="metric-label mb-2">Current Exposure Rate</p>
+                                    <p id="exposureRate" class="metric-value"><span class="font-times">0.0</span></p>
+                                    <p class="text-xs text-slate-500 mt-1 font-alegreya">Degree-Minutes/minute</p>
+                                </div>
+                                <div class="card card-secondary p-4">
+                                    <p class="metric-label mb-2">Time to Critical Spoilage</p>
+                                    <p id="timeToCritical" class="metric-value"><span class="font-times">∞</span></p>
+                                    <p class="text-xs text-slate-500 mt-1 font-alegreya">At current rate</p>
+                                </div>
+                                <div class="card card-secondary p-4">
+                                    <p class="metric-label mb-2">Exposure Budget Remaining</p>
+                                    <p id="budgetRemaining" class="metric-value"><span class="font-times">486</span></p>
+                                    <p class="text-xs text-slate-500 mt-1 font-alegreya">Degree-Minutes</p>
+                                </div>
+                            </div>
+
+                            <div class="card card-secondary p-4">
+                                <p class="text-sm font-bold text-slate-800 font-alegreya mb-3">Exposure Breakdown (Last 60 Minutes)</p>
+                                <div class="space-y-2">
+                                    <p class="text-sm font-alegreya"><span class="text-slate-500">Safe Range (≤8°C):</span> <span class="font-times" id="safePercent">100</span>%</p>
+                                    <div class="progress-bar mb-2">
+                                        <div id="safeBar" class="progress-fill" style="width: 100%; background-color: #16805D;"></div>
+                                    </div>
+                                    <p class="text-sm font-alegreya"><span class="text-slate-500">Warning Range (8-15°C):</span> <span class="font-times" id="warningPercent">0</span>%</p>
+                                    <div class="progress-bar mb-2">
+                                        <div id="warningBar" class="progress-fill" style="width: 0%; background-color: #B7791F;"></div>
+                                    </div>
+                                    <p class="text-sm font-alegreya"><span class="text-slate-500">Critical Range (>15°C):</span> <span class="font-times" id="criticalPercent">0</span>%</p>
+                                    <div class="progress-bar">
+                                        <div id="criticalBar" class="progress-fill" style="width: 0%; background-color: #C24141;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== VIEW: ALERT CENTER ===== -->
+                <div id="view-alerts" class="view-panel hidden">
+                    <div class="p-6">
+                        <!-- DECISION SUPPORT & RECOMMENDED ACTION ENGINE CARD (PHASE 7D) -->
+                        <div class="card mb-6 border-2 border-teal-600/30">
+                            <div class="flex justify-between items-center mb-4">
+                                <div>
+                                    <h2 class="text-2xl font-bold font-alegreya text-slate-800 flex items-center gap-2">
+                                        <i class="fas fa-user-md text-teal-700"></i>
+                                        Decision Support & Recommended Action Engine
+                                    </h2>
+                                    <p class="text-slate-600 font-alegreya">Clinical-grade operational risk assessment and prioritized operator instructions.</p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span id="decisionUrgencyBadge" class="status-badge px-3 py-1 text-xs font-bold bg-slate-100 text-slate-700 border border-slate-300 rounded-full">
+                                        URGENCY: LOW
+                                    </span>
+                                    <span id="decisionLevelBadge" class="status-badge px-4 py-2 text-sm font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-full">
+                                        MONITOR
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                                <!-- PRIMARY RECOMMENDATION -->
+                                <div class="lg:col-span-2 p-5 bg-slate-50 border border-slate-200 rounded-xl">
+                                    <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Primary Operator Recommendation</p>
+                                    <h3 id="decisionPrimaryAction" class="text-lg font-bold text-slate-900 font-alegreya mb-3">
+                                        Maintain current storage conditions and routine monitoring.
+                                    </h3>
+                                    
+                                    <div class="p-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 font-alegreya mb-3">
+                                        <strong class="text-slate-900"><i class="fas fa-question-circle text-teal-600 mr-1"></i> WHY:</strong>
+                                        <span id="decisionExplanation">Cold-chain storage parameters are optimal and fully compliant.</span>
+                                    </div>
+
+                                    <div>
+                                        <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Additional Actions & Guidelines:</p>
+                                        <ul id="decisionAdditionalActions" class="list-disc list-inside text-xs text-slate-700 space-y-1 font-alegreya">
+                                            <li>Sustain cold-chain thermal stability within 2-8°C clinical limits.</li>
+                                        </ul>
+                                    </div>
+                                </div>
+
+                                <!-- REAL-TIME CONTEXT PANEL -->
+                                <div class="p-5 bg-teal-900/5 border border-teal-800/20 rounded-xl space-y-3 font-alegreya text-xs">
+                                    <p class="font-bold text-slate-800 uppercase text-xs tracking-wider border-b border-teal-800/10 pb-1">Real-Time Context</p>
+
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-slate-500">Current Temp:</span>
+                                        <span id="decisionCtxTemp" class="font-bold font-times text-sm text-slate-800">4.0°C</span>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-slate-500">Thermal Velocity:</span>
+                                        <span id="decisionCtxVelocity" class="font-bold font-times text-slate-800">0.00°C/min</span>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-slate-500">Time to 8°C Breach:</span>
+                                        <span id="decisionCtxTimeToThresh" class="font-bold font-times text-slate-800">∞ (Safe)</span>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-slate-500">AUC Exposure:</span>
+                                        <span id="decisionCtxAuc" class="font-bold font-times text-slate-800">0.0 DM</span>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-slate-500">Batch Viability:</span>
+                                        <span id="decisionCtxViability" class="font-bold font-times text-emerald-700">100.0%</span>
+                                    </div>
+                                    <div class="flex justify-between items-center border-t border-teal-800/10 pt-2">
+                                        <span class="text-slate-500">Digital Twin Scenario:</span>
+                                        <span id="decisionCtxScenario" class="font-bold uppercase text-teal-800">NORMAL</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- INTELLIGENT ANOMALY ENGINE CARD (PHASE 7C) -->
+                        <div class="card mb-6">
+                            <div class="flex justify-between items-center mb-4">
+                                <div>
+                                    <h2 class="text-2xl font-bold font-alegreya text-slate-800">Anomaly Detection & Intelligent Alert Engine</h2>
+                                    <p class="text-slate-600 font-alegreya">Real-time deterministic anomaly classification and explainable alert lifecycle.</p>
+                                </div>
+                                <span id="anomalyOverallBadge" class="status-badge px-4 py-2 text-sm font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-full">
+                                    SYSTEM SAFE
+                                </span>
+                            </div>
+
+                            <div id="activeAnomaliesContainer" class="space-y-4">
+                                <div class="p-4 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 font-alegreya flex items-center gap-3">
+                                    <i class="fas fa-check-circle text-xl text-emerald-600"></i>
+                                    <div>
+                                        <p class="font-bold">No Active Thermal Anomalies</p>
+                                        <p class="text-xs text-emerald-700">All telemetry parameters operating within normal clinical baseline limits.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- HISTORICAL ALERT LOG -->
+                        <div class="card">
+                            <div class="flex justify-between items-center mb-6">
+                                <h3 class="text-lg font-bold font-alegreya text-slate-800">Alert History Log (SQLite)</h3>
+                                <button class="btn btn-secondary text-sm" onclick="clearAlerts()">
+                                    <i class="fas fa-trash"></i>
+                                    Clear History
+                                </button>
+                            </div>
+                            
+                            <div id="alertsList" class="space-y-4">
+                                <p class="text-slate-500 font-alegreya text-center py-8">No alerts recorded in database</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== VIEW: IOT DEVICES ===== -->
+                <div id="view-devices" class="view-panel hidden">
+                    <div class="p-6">
+                        <div class="card">
+                            <h3 class="text-lg font-bold font-alegreya mb-4">IoT Device Health Status</h3>
+                            <div class="grid grid-cols-2 gap-8">
+                                <div>
+                                    <div class="device-health-item">
+                                        <div class="device-health-label">Device ID</div>
+                                        <div id="devicePanelId" class="device-health-value font-times">ESP-001</div>
+                                    </div>
+                                    <div class="device-health-item">
+                                        <div class="device-health-label">Sensor Model</div>
+                                        <div class="device-health-value">DS18B20</div>
+                                    </div>
+                                    <div class="device-health-item">
+                                        <div class="device-health-label">Signal Strength</div>
+                                        <div class="device-health-value">
+                                            <span id="devicePanelSignal" class="font-times">-48 dBm</span>
+                                        </div>
+                                    </div>
+                                    <div class="device-health-item">
+                                        <div class="device-health-label">Battery Level</div>
+                                        <div class="device-health-value">
+                                            <span id="devicePanelBattery" class="font-times">86%</span>
+                                            <div class="progress-bar mt-1">
+                                                <div id="devicePanelBatteryBar" class="progress-fill" style="width: 86%; background-color: #16805D;"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="device-health-item">
+                                        <div class="device-health-label">Last Sync</div>
+                                        <div class="device-health-value"><span class="font-times" id="lastSyncTime">Just now</span></div>
+                                    </div>
+                                    <div class="device-health-item">
+                                        <div class="device-health-label">Firmware Version</div>
+                                        <div class="device-health-value"><span class="font-times">v1.4.2</span></div>
+                                    </div>
+                                    <div class="device-health-item">
+                                        <div class="device-health-label">Status</div>
+                                        <div class="device-health-value flex items-center gap-2 font-alegreya">
+                                            <span id="devicePanelStatusDot" class="w-2 h-2 rounded-full" style="background-color: #16AB7A;"></span>
+                                            <span id="devicePanelStatusText">Connected</span>
+                                        </div>
+                                    </div>
+                                    <div class="device-health-item">
+                                        <div class="device-health-label"></div>
+                                        <div class="flex gap-2">
+                                            <button class="btn btn-secondary text-xs" onclick="syncDevice()">
+                                                <i class="fas fa-rotate-right"></i>
+                                                Sync Now
+                                            </button>
+                                            <button class="btn btn-secondary text-xs" onclick="testSensor()">
+                                                <i class="fas fa-flask-vial"></i>
+                                                Test Sensor
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ===== DIGITAL TWIN CONTROL PANEL (PHASE 6) ===== -->
+                        <div class="card mt-6">
+                            <h3 class="text-lg font-bold font-alegreya mb-4 flex items-center justify-between">
+                                <span><i class="fas fa-cubes text-teal-600 mr-2"></i>Digital Twin Thermal Physical Model</span>
+                                <span id="twinScenarioBadge" class="pill-badge active">SCENARIO: NORMAL</span>
+                            </h3>
+
+                            <div class="grid grid-cols-2 gap-8 mb-6">
+                                <div>
+                                    <div class="device-health-item">
+                                        <div class="device-health-label">Internal Temp (Physics)</div>
+                                        <div id="twinInternalTemp" class="device-health-value font-times text-teal-700">4.0°C</div>
+                                    </div>
+                                    <div class="device-health-item">
+                                        <div class="device-health-label">Ambient Room Temp</div>
+                                        <div id="twinAmbientTemp" class="device-health-value font-times text-slate-700">28.0°C</div>
+                                    </div>
+                                    <div class="device-health-item">
+                                        <div class="device-health-label">Compressor Power</div>
+                                        <div id="twinPower" class="device-health-value font-alegreya text-emerald-700">ON</div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="device-health-item">
+                                        <div class="device-health-label">Storage Door Position</div>
+                                        <div id="twinDoor" class="device-health-value font-alegreya text-slate-700">CLOSED</div>
+                                    </div>
+                                    <div class="device-health-item">
+                                        <div class="device-health-label">Cooling System Status</div>
+                                        <div id="twinCooling" class="device-health-value font-alegreya text-emerald-700">NORMAL</div>
+                                    </div>
+                                    <div class="device-health-item">
+                                        <div class="device-health-label">Virtual Probe</div>
+                                        <div class="device-health-value">DS18B20 (±0.08°C noise)</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="border-t border-slate-200 pt-4">
+                                <label class="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-2 font-alegreya">Digital Twin Thermal Scenarios</label>
+                                <div class="flex flex-wrap gap-2">
+                                    <button class="btn btn-secondary text-xs" onclick="setTwinScenario('NORMAL')"><i class="fas fa-check-circle text-emerald-600 mr-1"></i>Normal (4°C)</button>
+                                    <button class="btn btn-secondary text-xs" onclick="setTwinScenario('POWER_OUTAGE')"><i class="fas fa-plug-circle-xmark text-amber-600 mr-1"></i>Power Outage</button>
+                                    <button class="btn btn-secondary text-xs" onclick="setTwinScenario('DOOR_OPEN')"><i class="fas fa-door-open text-orange-600 mr-1"></i>Door Open</button>
+                                    <button class="btn btn-secondary text-xs" onclick="setTwinScenario('COOLING_FAILURE')"><i class="fas fa-triangle-exclamation text-rose-600 mr-1"></i>Cooling Failure</button>
+                                    <button class="btn btn-secondary text-xs" onclick="setTwinScenario('HIGH_AMBIENT')"><i class="fas fa-sun text-red-600 mr-1"></i>High Ambient (38°C)</button>
+                                    <button class="btn btn-secondary text-xs" onclick="setTwinScenario('RECOVERY')"><i class="fas fa-snowflake text-sky-600 mr-1"></i>Recovery</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== VIEW: AUDIT REPORTS ===== -->
+                <div id="view-reports" class="view-panel hidden">
+                    <div class="p-6">
+                        <div class="card">
+                            <h2 class="text-2xl font-bold font-alegreya text-slate-800 mb-6">Audit Reports & Compliance</h2>
+                            <p class="text-slate-600 font-alegreya mb-4">Generate and download compliance reports for audit trails and regulatory documentation.</p>
+                            
+                            <div class="space-y-4">
+                                <button class="w-full p-4 border border-slate-200 rounded text-left hover:bg-slate-50 transition" onclick="generateFullReport()">
+                                    <p class="font-bold text-slate-800 font-alegreya flex items-center gap-2">
+                                        <i class="fas fa-file-pdf text-red-600"></i>
+                                        Full Compliance Report
+                                    </p>
+                                    <p class="text-sm text-slate-500 font-alegreya mt-1">Complete thermal history and batch integrity report</p>
+                                </button>
+                                
+                                <button class="w-full p-4 border border-slate-200 rounded text-left hover:bg-slate-50 transition" onclick="generateExcursionReport()">
+                                    <p class="font-bold text-slate-800 font-alegreya flex items-center gap-2">
+                                        <i class="fas fa-exclamation-triangle text-amber-600"></i>
+                                        Excursion Events Report
+                                    </p>
+                                    <p class="text-sm text-slate-500 font-alegreya mt-1">Detailed analysis of all temperature excursion events</p>
+                                </button>
+                                
+                                <button class="w-full p-4 border border-slate-200 rounded text-left hover:bg-slate-50 transition" onclick="generateBatchSummary()">
+                                    <p class="font-bold text-slate-800 font-alegreya flex items-center gap-2">
+                                        <i class="fas fa-chart-bar text-teal-600"></i>
+                                        Batch Summary Report
+                                    </p>
+                                    <p class="text-sm text-slate-500 font-alegreya mt-1">Summary of all batches and their current status</p>
+                                </button>
+                            </div>
+
+                            <div class="card card-secondary mt-6 p-4">
+                                <p class="text-sm font-bold text-slate-800 font-alegreya mb-2">
+                                    <i class="fas fa-info-circle text-blue-600 mr-2"></i>
+                                    Audit Trail Information
+                                </p>
+                                <p class="text-xs text-slate-600 font-alegreya">
+                                    All reports are generated with timestamped audit trails for regulatory compliance. Each entry includes temperature, exposure delta, cumulative damage, and event status for full traceability.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== VIEW: SETTINGS ===== -->
+                <div id="view-settings" class="view-panel hidden">
+                    <div class="p-6">
+                        <div class="card">
+                            <h2 class="text-2xl font-bold font-alegreya text-slate-800 mb-6">System Settings & Configuration</h2>
+                            
+                            <div class="space-y-6">
+                                <div class="card card-secondary p-4">
+                                    <h3 class="font-bold text-slate-800 font-alegreya mb-3">Exposure Thresholds</h3>
+                                    <div class="space-y-3">
+                                        <div>
+                                            <label class="text-sm font-alegreya text-slate-700">Safe Temperature Limit: <span class="font-times">8.0</span>°C</label>
+                                            <p class="text-xs text-slate-500 font-alegreya mt-1">Temperature above this triggers exposure accumulation</p>
+                                        </div>
+                                        <div>
+                                            <label class="text-sm font-alegreya text-slate-700">Exposure Budget Limit: <span class="font-times">500</span> Degree-Minutes</label>
+                                            <p class="text-xs text-slate-500 font-alegreya mt-1">Batch becomes compromised when exposure exceeds this limit</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="card card-secondary p-4">
+                                    <h3 class="font-bold text-slate-800 font-alegreya mb-3">Device Configuration</h3>
+                                    <div class="space-y-3">
+                                        <div>
+                                            <label class="text-sm font-alegreya text-slate-700">Telemetry Interval: <span class="font-times">1</span> second</label>
+                                            <p class="text-xs text-slate-500 font-alegreya mt-1">How often sensor readings are collected</p>
+                                        </div>
+                                        <div>
+                                            <label class="text-sm font-alegreya text-slate-700">Node ID: KRH-04</label>
+                                            <p class="text-xs text-slate-500 font-alegreya mt-1">Unique identifier for this monitoring node</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="card card-secondary p-4">
+                                    <h3 class="font-bold text-slate-800 font-alegreya mb-3">About This Application</h3>
+                                    <div class="space-y-2 text-xs text-slate-600 font-alegreya">
+                                        <p><strong>Application:</strong> ColdChain AUC - Prototype Vaccine & Insulin Viability Tracker</p>
+                                        <p><strong>Version:</strong> 1.0.0</p>
+                                        <p><strong>Status:</strong> Hackathon Demonstration Build</p>
+                                        <p><strong>Model:</strong> Prototype exposure model. Not clinically validated.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+    
+    <!-- JS modules — loaded in strict dependency order -->
+    <script src="js/auc-engine.js"></script>
+    <script src="js/alert-engine.js"></script>
+    <script src="js/batch-manager.js"></script>
+    <script src="js/providers/simulated-provider.js"></script>
+    <script src="js/providers/hardware-provider.js"></script>
+    <script src="js/telemetry.js"></script>
+    <script src="js/demo.js"></script>
+    <script src="js/app.js"></script>
+    
+</body>
+</html>

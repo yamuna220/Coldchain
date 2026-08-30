@@ -1,0 +1,13 @@
+function s = initState()
+% Initialize the cold chain simulation state structure.
+    s = struct( ...
+        'Tref',      8,    ...   % °C, upper safe limit
+        'Tfreeze',   2,    ...   % °C, lower safe limit
+        'Q10',       2,    ...   % rate doubles per +10°C
+        'DMAX',      500,  ...   % damage points to 0% viability
+        'FREEZEMAX', 60,   ...   % minutes below Tfreeze before spoiled
+        'damage',    0,    ...
+        'freezeMin', 0,    ...
+        'viability', 100,  ...
+        'spoiled',   false);
+end
