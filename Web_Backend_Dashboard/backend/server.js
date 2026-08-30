@@ -74,6 +74,33 @@ app.use((err, req, res, next) => {
     res.status(500).json({ error: 'Internal server error' });
 });
 
+const { fork } = require('child_process');
+const fs       = require('fs');
+
+let simulatorProcess = null;
+
+function autoStartSimulator() {
+    if (process.env.SPAWN_SIMULATOR === 'false') {
+        console.log('[ColdChain] SPAWN_SIMULATOR=false. Digital Twin Simulator auto-start bypassed.');
+        return;
+    }
+    const simPath = path.join(__dirname, '..', 'digital-twin', 'simulator.js');
+    if (fs.existsSync(simPath)) {
+        console.log('[ColdChain] Auto-spawning Digital Twin Simulator process...');
+        simulatorProcess = fork(simPath, [], {
+            env: {
+                ...process.env,
+                PORT: PORT,
+                API_ENDPOINT: `http://localhost:${PORT}/api/telemetry`
+            }
+        });
+
+        simulatorProcess.on('error', (err) => {
+            console.error('[ColdChain Simulator Error]:', err.message);
+        });
+    }
+}
+
 // ==================== START ====================
 app.listen(PORT, () => {
     console.log('');
@@ -84,7 +111,9 @@ app.listen(PORT, () => {
     console.log(`║  Listening on  http://localhost:${PORT}      ║`);
     console.log(`║  Health check  http://localhost:${PORT}/api/health  ║`);
     console.log('╠══════════════════════════════════════════╣');
-    console.log('║  Telemetry API http://localhost:${PORT}/api/telemetry  ║');
+    console.log(`║  Telemetry API http://localhost:${PORT}/api/telemetry  ║`);
     console.log('╚══════════════════════════════════════════╝');
     console.log('');
+
+    autoStartSimulator();
 });

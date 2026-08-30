@@ -1,0 +1,19 @@
+{
+  "name": "coldchain-digital-twin",
+  "version": "1.0.0",
+  "description": "ColdChain Digital Twin Complete Platform — Phase 9B Autonomous Safety & Recovery Engine",
+  "main": "Web_Backend_Dashboard/backend/server.js",
+  "scripts": {
+    "start": "node Web_Backend_Dashboard/backend/server.js",
+    "build": "cd Web_Backend_Dashboard/backend && npm install"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.0.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

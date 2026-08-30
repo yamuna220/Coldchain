@@ -8,9 +8,9 @@ const fs     = require('fs');
 const path   = require('path');
 const Database = require('better-sqlite3');
 
-const dbDir  = path.join(__dirname);
-const dbFile = path.join(dbDir, 'coldchain.db');
-const schemaFile = path.join(dbDir, 'schema.sql');
+const dbDir  = process.env.DB_DIR || path.join(__dirname);
+const dbFile = process.env.DB_PATH || path.join(dbDir, 'coldchain.db');
+const schemaFile = path.join(__dirname, 'schema.sql');
 
 // Ensure database directory exists
 if (!fs.existsSync(dbDir)) {

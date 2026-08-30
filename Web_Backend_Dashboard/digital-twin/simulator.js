@@ -10,7 +10,8 @@
 
 'use strict';
 
-const API_ENDPOINT = process.env.API_ENDPOINT || 'http://localhost:3001/api/telemetry';
+const PORT         = process.env.PORT || 3001;
+const API_ENDPOINT = process.env.API_ENDPOINT || `http://localhost:${PORT}/api/telemetry`;
 const SCENARIO_ENDPOINT = API_ENDPOINT.replace(/\/telemetry$/, '/telemetry/scenario');
 const DEVICE_ID    = process.env.DEVICE_ID    || 'ESP-001';
 const INTERVAL_MS  = parseInt(process.env.INTERVAL_MS, 10) || 1000;

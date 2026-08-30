@@ -1,6 +1,28 @@
+# Node dependencies
 node_modules/
+package-lock.json
+
+# Environment and secrets
+.env
+.env.local
+.env.production
+*.pem
+
+# Logs
 *.log
+logs/
+server.log
+server_error.log
+simulator.log
+simulator_error.log
+verify.log
+verify9b.log
+
+# SQLite temporary/runtime files (keep database directory schema intact)
 *.db-shm
 *.db-wal
-.env
+*.sqlite-journal
+
+# OS files
 .DS_Store
+Thumbs.db
