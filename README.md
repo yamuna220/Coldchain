@@ -1,6 +1,6 @@
 # ColdChain Digital Twin Platform — Closed-Loop Safety & Autonomous Recovery Engine
 
-A real-time, physics-based Digital Twin platform and IoT dashboard for clinical vaccine & insulin cold-chain monitoring, featuring a Phase 9B closed-loop autonomous safety and recovery engine.
+A real-time, physics-based Digital Twin platform and IoT dashboard for clinical vaccine & insulin cold-chain monitoring, featuring closed-loop autonomous safety and recovery engine.
 
 ---
 
